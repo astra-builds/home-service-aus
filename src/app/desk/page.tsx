@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Eyebrow, Shell } from "@/components/ui";
 import { Reveal } from "@/components/motion";
-import { getComms, getDeskStats, getEnquiries, getRecentEvents } from "@/lib/data";
+import { deskComms, deskEnquiries, deskEvents, deskStats } from "@/lib/desk-fixtures";
 import { DESK_PIPELINE, TIMELINE_EXAMPLE } from "@/lib/site";
 import { money } from "@/lib/estimate";
 
@@ -10,6 +10,9 @@ export const metadata = {
   title: "Studio desk",
   description:
     "How every enquiry to Tallow & Stone is logged, graded, routed and followed up — with the internals showing.",
+  // Public sales page built entirely from fictional fixtures. Kept out of search results
+  // until Phase 2 reframes it as /how-it-works alongside a real authenticated dashboard.
+  robots: { index: false, follow: false },
 };
 
 const GRADE_TONE: Record<string, string> = {
@@ -36,12 +39,12 @@ function ago(d: Date | string) {
 }
 
 export default async function DeskPage() {
-  const [enquiries, events, stats, comms] = await Promise.all([
-    getEnquiries(10),
-    getRecentEvents(9),
-    getDeskStats(),
-    getComms(5),
-  ]);
+  // Fixtures, never live rows: this URL is public, so real submitters' names, suburbs and
+  // budget bands must never reach it. See src/lib/desk-fixtures.ts.
+  const enquiries = deskEnquiries(10);
+  const events = deskEvents(9);
+  const stats = deskStats();
+  const comms = deskComms(5);
 
   const byStage = new Map<string, number>();
   for (const r of stats.rows) byStage.set(r.stage, (byStage.get(r.stage) ?? 0) + 1);
@@ -203,8 +206,9 @@ export default async function DeskPage() {
             ))}
           </div>
           <p className="mt-6 u-eyebrow text-ink/35">
-            Names and details shown are fictional examples. Your enquiry appears here in exactly
-            this format.
+            Every name, suburb and number on this page is invented — a worked example, not our
+            live pipeline. Your own enquiry is private to the studio, and appears to us in
+            exactly this format.
           </p>
         </Shell>
       </section>

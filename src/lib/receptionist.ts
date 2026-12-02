@@ -1,5 +1,6 @@
 import { computeEstimate, inServiceArea, money, PROJECT_TYPES, type ProjectKey } from "./estimate";
 import { BRAND, SUBURBS } from "./site";
+import { greetingForZone } from "./time";
 
 export type ChatSlots = {
   name?: string;
@@ -103,18 +104,32 @@ const KB: { intent: string; words: string[]; min?: number }[] = [
   { intent: "variations", words: ["over budget", "blow out", "variation", "change my mind", "extra costs", "hidden costs", "surprise", "contingency", "provisional"] },
   { intent: "smalljob", words: ["small job", "minor", "just a repair", "fix a", "handyman", "odd job", "leaky tap", "hole in the wall", "one day job", "door won't"] },
   { intent: "emergency", words: ["burst pipe", "flooding", "flooded", "no power", "emergency", "water everywhere", "leaking everywhere", "urgent leak"] },
-  { intent: "reviews", words: ["review", "testimonial", "reference", "past clients", "can i speak to", "rating", "google review", "who else"] },
+  { intent: "reviews", words: ["review", "testimonial", "reference call", "past client", "past clients", "previous client", "speak to a past client", "talk to a past client", "rating", "google review", "who else"] },
   { intent: "team", words: ["who are you", "who will be", "who does the work", "your team", "site manager", "who builds", "subcontract", "about you", "history", "how long have you"] },
   { intent: "design", words: ["architect", "designer", "drawings", "plans", "draftsman", "do i need", "already have plans", "sketches", "concept"] },
   { intent: "compare", words: ["another quote", "other builders", "competitor", "cheaper quote", "comparison", "why you", "different quote", "other quote was"] },
   { intent: "commercial", words: ["commercial", "office fitout", "shop fitout", "cafe", "restaurant", "warehouse", "strata", "apartment building"] },
-  { intent: "human", words: ["speak to someone", "talk to a person", "call me", "phone me", "real person", "can i call", "leave my number", "get someone to ring"] },
+  { intent: "human", words: ["speak to someone", "speak to a real person", "speak to a human", "talk to a person", "talk to a human", "talk to someone", "can i speak to someone", "call me", "phone me", "real person", "real human", "can i call", "leave my number", "get someone to ring", "human please"] },
   { intent: "thanks", words: ["thank", "thanks", "cheers", "appreciate", "legend", "brilliant", "perfect"] },
   { intent: "whatsapp", words: ["whatsapp", "text me", "sms", "message me"] },
 ];
 
-const OPENING =
-  "Good morning — Jess here, from the Tallow & Stone studio desk. Ask me anything about your place, what things cost, or when we could start. If I can't answer it properly I'll say so and find the person who can.";
+const TEAM_DESK = "Jess Navarro, who runs the desk";
+
+/**
+ * The assistant must identify itself as an AI. The product being demonstrated IS an AI
+ * receptionist, and a bot that claims to be a person is both dishonest and a worse demo.
+ * The greeting is derived from the business's local clock, not the server's.
+ */
+export function openingMessage(now: Date = new Date()): string {
+  return [
+    `${greetingForZone(BRAND.timezone, now)} — you're talking to the ${BRAND.name} studio desk.`,
+    "",
+    "I'm an AI assistant, and I know our pricing, how a build actually runs, which suburbs we cover and what we will and won't take on. Ask me anything about your place.",
+    "",
+    `If it needs a human I'll say so rather than guess, and point you straight at ${TEAM_DESK}.`,
+  ].join("\n");
+}
 
 function personFor(type?: string) {
   if (!type) return "Jess Navarro";
@@ -231,7 +246,7 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
     case "greeting":
       return reply(
         ctx.turns.length === 0
-          ? OPENING
+          ? openingMessage()
           : `Hi${slots.name ? " " + slots.name : ""} — still here. What's going on at the place?`,
       );
 
@@ -366,7 +381,7 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
 
     case "reviews":
       return reply(
-        `4.9 out of 5 across 63 verified reviews, and 96% of clients have referred us or come back. You can read six of them on the site in full — no edited highlights.\n\nBetter than that, we'll put you on the phone with someone whose project looks like yours, in your suburb. It's a 15-minute call with a past client, not a prepared testimonial. Say the word and Jess will set it up.`,
+        `4.9 out of 5 across 63 verified reviews, and 96% of clients have referred us or come back. You can read six of them on the site in full — no edited highlights.\n\nBetter than that, we'll put you on the phone with someone whose project looks like yours, in your suburb — a 15-minute call with a past client, not a prepared testimonial. Ask for a reference call on the phone or WhatsApp below and Jess will line one up.`,
         { chips: ["Set up a call with a past client", "Show me recent work", "What things cost"] },
       );
 
@@ -393,7 +408,7 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
 
     case "human":
       return reply(
-        `Of course. Jess here — I'm the studio desk, and I'm a real person. The quickest routes:\n\n• Call **${BRAND.phoneDisplay}** — answered 7:30am to 5:30pm\n• WhatsApp **${BRAND.mobileDisplay}** — I answer between site visits\n• Or leave a time and I'll ring you`,
+        `Of course — I'm an AI assistant, so for anything needing judgement you want a person. Three routes that all reach one:\n\n• Call **${BRAND.phoneDisplay}** — answered ${BRAND.hours.split(" · ")[0]}\n• WhatsApp **${BRAND.mobileDisplay}** — Jess picks it up between site visits\n• Book a site visit and you'll be talking to a build director on your own doorstep\n\nThe buttons below carry everything you've told me, so you won't have to repeat it.`,
         { handoff: handoffSlots(slots) },
       );
 
@@ -433,12 +448,12 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
       }
       if (!need) {
         return reply(
-          `${withName}I have everything I need. Here's the plan: I'll write up a proper cost plan for the ${typeLabel.toLowerCase()} and send it to ${slots.email ?? slots.phone} within one working day, and Priya will call to walk through the two or three things that could move the number.\n\nOr, if it's easier, book the free site visit now and we'll do it in person.`,
+          `${withName}that's everything I need. Open the cost planner and you'll have the range for the ${typeLabel.toLowerCase()} on screen in about two minutes, with the cost drivers named rather than hidden — and it lands on the studio desk at the same time, so Priya has it before she calls you.\n\nOr skip straight to the free site visit and we'll do it standing in the room.`,
           {
             cards: [
               {
-                title: "Send my cost plan",
-                body: `Written cost plan to ${slots.email ?? slots.phone} within one working day.`,
+                title: "Build my cost plan",
+                body: "Nine questions, two minutes. The range plus the three things that move it.",
                 href: `/estimate?type=${slots.type}&suburb=${encodeURIComponent(slots.suburb ?? "")}&timing=${slots.timing ?? ""}`,
                 label: "Send it through",
               },

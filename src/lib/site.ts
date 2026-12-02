@@ -6,6 +6,11 @@ export const BRAND = {
   legal: "Tallow & Stone Constructions Pty Ltd",
   tagline: "Design-led renovations, extensions & restorations",
   region: "Bayside & inner south-east Melbourne",
+  /**
+   * IANA zone the business actually operates in. Every visitor-facing time is a wall-clock
+   * time in this zone; the server's own zone (UTC on Vercel) must never leak into a label.
+   */
+  timezone: "Australia/Melbourne",
   est: "Est. 2011",
   abn: "ABN 34 621 880 107",
   licence: "VIC CDB-L 61284 · Registered Building Practitioner",

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { db, hasDatabase } from "@/db";
+import { hasDatabase, requireDb } from "@/db";
 import {
   bookings,
   commsLog,
@@ -10,6 +10,8 @@ import {
   type Project,
 } from "@/db/schema";
 import { ensureSeed } from "@/db/seed";
+import { formatDateInZone } from "./time";
+import { BRAND } from "./site";
 import { enquiryReference, leadScore } from "./estimate";
 import { getMemoryStore } from "./memory-store";
 
@@ -19,7 +21,7 @@ export async function getProjects(): Promise<Project[]> {
   }
   try {
     await ensureSeed();
-    return await db.select().from(projects).orderBy(asc(projects.sortOrder));
+    return await requireDb().select().from(projects).orderBy(asc(projects.sortOrder));
   } catch {
     return [];
   }
@@ -31,7 +33,7 @@ export async function getProject(slug: string): Promise<Project | undefined> {
   }
   try {
     await ensureSeed();
-    const rows = await db.select().from(projects).where(eq(projects.slug, slug)).limit(1);
+    const rows = await requireDb().select().from(projects).where(eq(projects.slug, slug)).limit(1);
     return rows[0];
   } catch {
     return undefined;
@@ -155,7 +157,7 @@ export async function createEnquiry(input: EnquiryInput) {
     return row;
   }
 
-  const [row] = await db
+  const [row] = await requireDb()
     .insert(enquiries)
     .values({
       reference,
@@ -182,7 +184,7 @@ export async function createEnquiry(input: EnquiryInput) {
     })
     .returning();
 
-  await db.insert(enquiryEvents).values([
+  await requireDb().insert(enquiryEvents).values([
     {
       enquiryId: row.id,
       kind: "received",
@@ -213,7 +215,7 @@ export async function createEnquiry(input: EnquiryInput) {
   ]);
 
   if (input.estimateLow) {
-    await db.insert(enquiryEvents).values({
+    await requireDb().insert(enquiryEvents).values({
       enquiryId: row.id,
       kind: "auto",
       label: "Indicative range issued",
@@ -224,7 +226,7 @@ export async function createEnquiry(input: EnquiryInput) {
     });
   }
 
-  await db.insert(commsLog).values({
+  await requireDb().insert(commsLog).values({
     reference,
     channel: "email",
     direction: "outbound",
@@ -254,7 +256,7 @@ export async function createEnquiryEvent(
     });
     return;
   }
-  await db.insert(enquiryEvents).values({
+  await requireDb().insert(enquiryEvents).values({
     enquiryId,
     kind: ev.kind,
     label: ev.label,
@@ -270,7 +272,7 @@ export async function getEnquiries(limit = 12) {
     return getMemoryStore().enquiries.slice(0, limit);
   }
   try {
-    return await db.select().from(enquiries).orderBy(desc(enquiries.createdAt)).limit(limit);
+    return await requireDb().select().from(enquiries).orderBy(desc(enquiries.createdAt)).limit(limit);
   } catch {
     return [];
   }
@@ -288,7 +290,7 @@ export async function getDeskStats() {
     return { rows, avg };
   }
   try {
-    const rows = await db
+    const rows = await requireDb()
       .select({ stage: enquiries.stage, status: enquiries.status, score: enquiries.score, grade: enquiries.grade })
       .from(enquiries);
     const avg =
@@ -322,7 +324,7 @@ export async function getRecentEvents(limit = 8) {
     });
   }
   try {
-    const rows = await db
+    const rows = await requireDb()
       .select({
         id: enquiryEvents.id,
         kind: enquiryEvents.kind,
@@ -390,13 +392,13 @@ export async function createBooking(input: {
       reference,
       channel: "email",
       direction: "outbound",
-      subject: `Confirmed — ${input.visitType ?? "Site visit"} on ${new Date(input.slotIso).toLocaleDateString("en-AU")}`,
+      subject: `Confirmed — ${input.visitType ?? "Site visit"} on ${formatDateInZone(new Date(input.slotIso), BRAND.timezone)}`,
       body: `You're locked in for 90 minutes. Here's what we'll look at together and what to have ready.`,
       createdAt: now,
     });
     return row;
   }
-  const [row] = await db
+  const [row] = await requireDb()
     .insert(bookings)
     .values({
       reference,
@@ -411,7 +413,7 @@ export async function createBooking(input: {
     })
     .returning();
 
-  await db.insert(enquiryEvents).values({
+  await requireDb().insert(enquiryEvents).values({
     enquiryId: 0,
     kind: "human",
     label: `Site visit booked — ${row.slotIso.slice(0, 10)}`,
@@ -421,12 +423,12 @@ export async function createBooking(input: {
     minutesAfter: 0,
   });
 
-  await db.insert(commsLog).values([
+  await requireDb().insert(commsLog).values([
     {
       reference,
       channel: "email",
       direction: "outbound",
-      subject: `Confirmed — ${input.visitType ?? "Site visit"} on ${new Date(input.slotIso).toLocaleDateString("en-AU")}`,
+      subject: `Confirmed — ${input.visitType ?? "Site visit"} on ${formatDateInZone(new Date(input.slotIso), BRAND.timezone)}`,
       body: `You're locked in for 90 minutes. Here's what we'll look at together and what to have ready.`,
     },
     {
@@ -446,7 +448,7 @@ export async function getBookings() {
     return [...getMemoryStore().bookings].sort((a, b) => a.slotIso.localeCompare(b.slotIso));
   }
   try {
-    return await db.select().from(bookings).orderBy(asc(bookings.slotIso));
+    return await requireDb().select().from(bookings).orderBy(asc(bookings.slotIso));
   } catch {
     return [];
   }
@@ -457,7 +459,7 @@ export async function slotTaken(slotIso: string) {
     return getMemoryStore().bookings.some((b) => b.slotIso === slotIso && b.status === "confirmed");
   }
   try {
-    const rows = await db
+    const rows = await requireDb()
       .select({ id: bookings.id })
       .from(bookings)
       .where(and(eq(bookings.slotIso, slotIso), eq(bookings.status, "confirmed")))
@@ -471,7 +473,7 @@ export async function slotTaken(slotIso: string) {
 export async function logChat(sessionId: string, role: string, content: string, intent = "") {
   if (!hasDatabase) return;
   try {
-    await db.insert(chatTurns).values({ sessionId, role, content, intent });
+    await requireDb().insert(chatTurns).values({ sessionId, role, content, intent });
   } catch {
     /* non-blocking */
   }
@@ -498,7 +500,7 @@ export async function logComms(entry: {
     return;
   }
   try {
-    await db.insert(commsLog).values({
+    await requireDb().insert(commsLog).values({
       reference: entry.reference ?? "",
       channel: entry.channel,
       direction: entry.direction ?? "outbound",
@@ -515,7 +517,7 @@ export async function getComms(limit = 6) {
     return getMemoryStore().comms.slice(0, limit);
   }
   try {
-    return await db.select().from(commsLog).orderBy(desc(commsLog.id)).limit(limit);
+    return await requireDb().select().from(commsLog).orderBy(desc(commsLog.id)).limit(limit);
   } catch {
     return [];
   }
@@ -526,7 +528,7 @@ export async function countProjects() {
     return getMemoryStore().projects.length;
   }
   try {
-    const rows = await db.execute<{ count: string }>(sql`select count(*)::text as count from projects`);
+    const rows = await requireDb().execute<{ count: string }>(sql`select count(*)::text as count from projects`);
     const list = (rows as unknown as { rows?: { count: string }[] }).rows ?? [];
     return Number(list[0]?.count ?? "0");
   } catch {

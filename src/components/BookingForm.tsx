@@ -21,13 +21,13 @@ function icsHref(iso: string, title: string) {
   const body = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Tallow & Stone//Site Visit//EN",
+    `PRODID:-//${BRAND.name}//Site Visit//EN`,
     "BEGIN:VEVENT",
     `DTSTART:${f(start)}`,
     `DTEND:${f(end)}`,
     `SUMMARY:${title}`,
-    "LOCATION:212 Martin Street\\, Gardenvale VIC 3185",
-    "DESCRIPTION:Site visit with Tallow & Stone. 90 minutes. Bring your ideas and any plans you have.",
+    `LOCATION:${BRAND.address.replace(/,/g, "\\,")}`,
+    `DESCRIPTION:Site visit with ${BRAND.name}. 90 minutes. Bring your ideas and any plans you have.`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\n");
@@ -46,6 +46,7 @@ export function BookingForm() {
     reference: string;
     when: { day: string; date: string; time: string };
     visitType: string;
+    slotIso: string;
   } | null>(null);
 
   useEffect(() => {
@@ -92,6 +93,7 @@ export function BookingForm() {
         reference: data.reference,
         when: data.when ?? { day: "", date: "", time: "" },
         visitType: data.visitType ?? "Site visit",
+        slotIso: slot.iso,
       });
     } catch {
       setError("Network hiccup. Try again, or ring the studio.");
@@ -108,12 +110,18 @@ export function BookingForm() {
           {confirmed.when.day} {confirmed.when.date}, {confirmed.when.time}
         </h3>
         <p className="u-lede mt-5 max-w-xl">
-          Ninety minutes with {visitType === "Site visit" ? "one of our build directors" : "Jess from the studio desk"}. You&apos;ll get a confirmation email now, a WhatsApp with the prep pack, and a reminder the evening before.
+          Ninety minutes with{" "}
+          {visitType === "Site visit" ? "one of our build directors" : "Jess from the studio desk"}.
+          Add it to your calendar below, and send us a message on WhatsApp if anything changes
+          between now and then.
         </p>
         <div className="mt-9 flex flex-wrap gap-3">
           <a
-            href={icsHref(new Date(slot?.iso ?? Date.now()).toISOString(), `Site visit — Tallow & Stone (${confirmed.reference})`)}
-            download="tallow-stone-site-visit.ics"
+            href={icsHref(
+              confirmed.slotIso,
+              `Site visit — ${BRAND.name} (${confirmed.reference})`,
+            )}
+            download="site-visit.ics"
             className="btn-sweep rounded-full bg-ink px-6 py-3.5 u-eyebrow text-paper"
           >
             <span className="relative z-2">Add to calendar</span>

@@ -5,9 +5,14 @@ import { Footer } from "@/components/Footer";
 import { ChatDock } from "@/components/ChatDock";
 import { ScrollProgressBar } from "@/components/motion";
 import { BRAND } from "@/lib/site";
+import { siteUrl } from "@/lib/url";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Without metadataBase, the generated OG image resolves to a relative path that no
+  // crawler can fetch, so shared links previewed as a blank card.
+  metadataBase: new URL(siteUrl()),
+  alternates: { canonical: "/" },
   title: {
     default:
       "Tallow & Stone — Design-led renovations, extensions & restorations | Melbourne",
@@ -29,6 +34,14 @@ export const metadata: Metadata = {
       "214 projects across bayside and inner south-east Melbourne since 2011. Honest cost plans, one crew, a 12-month care visit.",
     type: "website",
     locale: "en_AU",
+    siteName: BRAND.name,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tallow & Stone — Design-led renovations & extensions",
+    description:
+      "214 projects across bayside and inner south-east Melbourne since 2011. Honest cost plans, one crew, a 12-month care visit.",
   },
 };
 

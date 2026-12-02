@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { ChatReply, ChatSlots } from "@/lib/receptionist";
+import { openingMessage, type ChatReply, type ChatSlots } from "@/lib/receptionist";
 import { money } from "@/lib/estimate";
 import { BRAND } from "@/lib/site";
 
@@ -59,6 +59,11 @@ export function ChatDock() {
   const greeted = useRef(false);
 
   useEffect(() => {
+    // Restoring a client-held transcript is inherently a read from an external store on
+    // mount, so the cascading-render warning is accepted here. Phase 2 replaces this whole
+    // mechanism with a server-owned session keyed by an httpOnly cookie — at which point the
+    // client stops holding the transcript at all and this block is deleted.
+    /* eslint-disable react-hooks/set-state-in-effect */
     try {
       const saved = sessionStorage.getItem("ts-chat");
       if (saved) {
@@ -72,6 +77,7 @@ export function ChatDock() {
     } catch {
       /* ignore */
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
     const t = setTimeout(() => setTeaser(true), 5200);
     const t2 = setTimeout(() => setTeaser(false), 22000);
     return () => {
@@ -152,7 +158,7 @@ export function ChatDock() {
           {
             id: uid(),
             role: "assistant",
-            text: "Good morning — Jess here, from the Tallow & Stone studio desk.\n\nAsk me anything about your place: what things cost, whether we work in your suburb, how a build runs, or when we could start. If I can't answer it properly I'll say so and find the person who can.",
+            text: openingMessage(),
           },
         ]);
       }, 900);
@@ -174,9 +180,9 @@ export function ChatDock() {
             onClick={openChat}
             className="block text-left text-[13px] leading-relaxed text-ink/75"
           >
-            <span className="u-eyebrow mb-1.5 block text-clay">Jess · Studio desk</span>
-            Hi — real person, not a bot pretending otherwise. Ask me what things cost or
-            when we could come out.
+            <span className="u-eyebrow mb-1.5 block text-clay">Studio desk · AI assistant</span>
+            Ask me what a job like yours actually costs, or when we could come out. A
+            person is one tap away if you&apos;d rather.
           </button>
           <button
             onClick={() => setTeaser(false)}
@@ -203,7 +209,7 @@ export function ChatDock() {
               open ? "bg-paper/12 text-paper" : "bg-paper/18 text-paper"
             }`}
           >
-            {open ? "×" : "J"}
+            {open ? "×" : "◇"}
           </span>
         </button>
       </div>
@@ -221,13 +227,13 @@ export function ChatDock() {
           <div className="flex items-center justify-between gap-4 border-b border-ink/10 bg-ink px-5 py-4 text-paper">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-paper/12 font-display text-[16px]">
-                J
+                ◇
               </span>
               <div>
-                <p className="text-[14.5px] leading-none">Jess Navarro</p>
+                <p className="text-[14.5px] leading-none">Studio desk</p>
                 <p className="u-eyebrow mt-1.5 flex items-center gap-1.5 text-paper/45">
                   <span className="inline-block h-[5px] w-[5px] rounded-full bg-[#3ddc84]" />
-                  Studio desk · replies in ~4 min
+                  AI assistant · answers instantly
                 </p>
               </div>
             </div>
@@ -256,7 +262,7 @@ export function ChatDock() {
                 ) : (
                   <div className="msg-in flex gap-2.5">
                     <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-clay/12 font-display text-[12px] text-clay">
-                      J
+                      ◇
                     </span>
                     <div className="min-w-0 flex-1 space-y-3">
                       <div className="max-w-[92%] text-[13.5px] leading-[1.68] text-ink/80">
@@ -347,7 +353,7 @@ export function ChatDock() {
             {typing && (
               <div className="flex gap-2.5">
                 <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-clay/12 font-display text-[12px] text-clay">
-                  J
+                  ◇
                 </span>
                 <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md bg-paper-2 px-4 py-3.5">
                   {[0, 1, 2].map((i) => (
@@ -387,7 +393,8 @@ export function ChatDock() {
               </button>
             </form>
             <p className="u-eyebrow mt-2.5 px-2 text-ink/30">
-              Real person on the other end of this during {BRAND.hours.split(" · ")[0]}
+              AI assistant · a person answers {BRAND.phoneDisplay} during{" "}
+              {BRAND.hours.split(" · ")[0]}
             </p>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { db } from "@/db";
+import { requireDb } from "@/db";
 import { commsLog, enquiryEvents, enquiries, projects } from "@/db/schema";
 import { px } from "@/lib/site";
 
@@ -347,15 +347,15 @@ export const PROJECT_SEED: SeedProject[] = [
 let seedPromise: Promise<void> | null = null;
 
 async function runSeed() {
-  const existing = await db.execute<{ count: string }>(
+  const existing = await requireDb().execute<{ count: string }>(
     sql`select count(*)::text as count from projects`,
   );
   const rows = (existing as unknown as { rows?: { count: string }[] }).rows ?? [];
   const count = Number(rows[0]?.count ?? "0");
   if (count > 0) return;
-  await db.insert(projects).values(PROJECT_SEED).onConflictDoNothing();
+  await requireDb().insert(projects).values(PROJECT_SEED).onConflictDoNothing();
 
-  const enquiryCount = await db.execute<{ count: string }>(
+  const enquiryCount = await requireDb().execute<{ count: string }>(
     sql`select count(*)::text as count from enquiries`,
   );
   const eq = (enquiryCount as unknown as { rows?: { count: string }[] }).rows ?? [];
@@ -545,8 +545,8 @@ async function runSeed() {
   ];
 
   for (const d of demo) {
-    const [row] = await db.insert(enquiries).values(d.enq).returning();
-    await db.insert(enquiryEvents).values(
+    const [row] = await requireDb().insert(enquiries).values(d.enq).returning();
+    await requireDb().insert(enquiryEvents).values(
       d.ev.map((e) => ({
         enquiryId: row.id,
         kind: e.kind,
@@ -560,7 +560,7 @@ async function runSeed() {
     );
   }
 
-  await db.insert(commsLog).values([
+  await requireDb().insert(commsLog).values([
     {
       reference: "EN-2841",
       channel: "whatsapp",

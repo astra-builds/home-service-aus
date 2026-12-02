@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createBooking, slotTaken } from "@/lib/data";
 import { formatSlot } from "@/lib/availability";
+import { BRAND } from "@/lib/site";
 
 export const runtime = "nodejs";
 
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
       notes: body.notes?.slice(0, 1500) ?? "",
     });
 
-    const when = formatSlot(row.slotIso);
+    const when = formatSlot(row.slotIso, BRAND.timezone);
     return NextResponse.json({
       reference: row.reference,
       when,

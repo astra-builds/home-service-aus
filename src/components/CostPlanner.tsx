@@ -11,6 +11,7 @@ import {
   type EstimateInput,
 } from "@/lib/estimate";
 import { BRAND, SUBURBS } from "@/lib/site";
+import { whatsappLink } from "@/lib/whatsapp";
 
 type Contact = { name: string; email: string; phone: string; notes: string };
 
@@ -135,7 +136,7 @@ export function CostPlanner({
         </p>
         <div className="mt-9 grid gap-4 md:grid-cols-3">
           <a
-            href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(summary)}`}
+            href={whatsappLink(summary)}
             target="_blank"
             rel="noreferrer"
             className="rounded-xl bg-[#1faa53] px-5 py-4 u-eyebrow text-white transition-colors hover:bg-[#17903f]"

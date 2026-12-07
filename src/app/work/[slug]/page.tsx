@@ -4,7 +4,7 @@ import { getProject, getRelated } from "@/lib/data";
 import { Eyebrow, Shell } from "@/components/ui";
 import { Reveal, Parallax } from "@/components/motion";
 import { CATEGORY_TO_TYPE } from "@/lib/estimate";
-import { BRAND } from "@/lib/site";
+import { whatsappLink } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -262,9 +262,9 @@ export default async function ProjectPage({ params }: Props) {
                     <span className="relative z-2 u-eyebrow">Book a site visit</span>
                   </Link>
                   <a
-                    href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(
+                    href={whatsappLink(
                       `Hi — I just read about ${p.title}. Something similar here.`,
-                    )}`}
+                    )}
                     target="_blank"
                     rel="noreferrer"
                     className="rounded-full bg-[#1faa53] px-7 py-4 u-eyebrow text-white transition-colors hover:bg-[#17903f]"

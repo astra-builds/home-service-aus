@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Slot } from "@/lib/availability";
 import { BRAND, SUBURBS } from "@/lib/site";
+import { whatsappLink } from "@/lib/whatsapp";
 
 type DayGroup = { dayKey: string; list: Slot[] };
 
@@ -127,9 +128,9 @@ export function BookingForm() {
             <span className="relative z-2">Add to calendar</span>
           </a>
           <a
-            href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(
+            href={whatsappLink(
               `Site visit ${confirmed.reference} confirmed for ${confirmed.when.day} ${confirmed.when.date} at ${confirmed.when.time}. ${form.name}`,
-            )}`}
+            )}
             target="_blank"
             rel="noreferrer"
             className="rounded-full bg-[#1faa53] px-6 py-3.5 u-eyebrow text-white transition-colors hover:bg-[#17903f]"
@@ -327,8 +328,16 @@ export function BookingForm() {
             {BRAND.phoneDisplay}
           </a>
           <p className="mt-4 text-[13px] leading-relaxed text-paper/55">
-            {BRAND.hours}. Outside those hours, WhatsApp {BRAND.mobileDisplay} and Jess will pick it
-            up in the morning — usually before the kettle is on.
+            {BRAND.hours}. Outside those hours,{" "}
+            <a
+              href={whatsappLink("Hi Tallow & Stone — I'd like to ask about a project.")}
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-paper/40 underline-offset-4 transition-colors hover:text-paper"
+            >
+              message the studio on WhatsApp
+            </a>{" "}
+            and Jess will pick it up in the morning — usually before the kettle is on.
           </p>
         </div>
       </div>

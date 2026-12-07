@@ -1,6 +1,7 @@
 import { computeEstimate, inServiceArea, money, PROJECT_TYPES, type ProjectKey } from "./estimate";
 import { BRAND, SUBURBS } from "./site";
 import { greetingForZone } from "./time";
+import { whatsappChatHref } from "./whatsapp";
 
 export type ChatSlots = {
   name?: string;
@@ -109,7 +110,7 @@ const KB: { intent: string; words: string[]; min?: number }[] = [
   { intent: "design", words: ["architect", "designer", "drawings", "plans", "draftsman", "do i need", "already have plans", "sketches", "concept"] },
   { intent: "compare", words: ["another quote", "other builders", "competitor", "cheaper quote", "comparison", "why you", "different quote", "other quote was"] },
   { intent: "commercial", words: ["commercial", "office fitout", "shop fitout", "cafe", "restaurant", "warehouse", "strata", "apartment building"] },
-  { intent: "human", words: ["speak to someone", "speak to a real person", "speak to a human", "talk to a person", "talk to a human", "talk to someone", "can i speak to someone", "call me", "phone me", "real person", "real human", "can i call", "leave my number", "get someone to ring", "human please"] },
+  { intent: "human", words: ["speak to someone", "speak to a real person", "speak to a human", "talk to a person", "talk to a human", "talk to someone", "can i speak to someone", "call me", "phone me", "real person", "real human", "can i call", "leave my number", "get someone to ring", "human please", "hook me up", "hook me", "connect me", "put me through", "someone who can", "someone who knows", "someone who handles", "someone that can", "a person who can", "complicated conversation", "complicated convos", "complex conversation", "escalate", "take over the conversation", "handle the conversation", "real conversation"] },
   { intent: "thanks", words: ["thank", "thanks", "cheers", "appreciate", "legend", "brilliant", "perfect"] },
   { intent: "whatsapp", words: ["whatsapp", "text me", "sms", "message me"] },
 ];
@@ -127,7 +128,7 @@ export function openingMessage(now: Date = new Date()): string {
     "",
     "I'm an AI assistant, and I know our pricing, how a build actually runs, which suburbs we cover and what we will and won't take on. Ask me anything about your place.",
     "",
-    `If it needs a human I'll say so rather than guess, and point you straight at ${TEAM_DESK}.`,
+    `If it needs a human I'll say so rather than guess, and put a direct WhatsApp link right here in the chat so you can talk it through with ${TEAM_DESK}.`,
   ].join("\n");
 }
 
@@ -161,23 +162,44 @@ function chipsFor(intent: string, slots: ChatSlots): string[] {
   return next.slice(0, 4);
 }
 
-const handoffLinks = (summary: string) => [
-  {
-    channel: "whatsapp" as const,
-    label: "Continue on WhatsApp",
-    href: `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(summary.slice(0, 900))}`,
-  },
-  {
-    channel: "email" as const,
-    label: "Email the studio",
-    href: `mailto:${BRAND.email}?subject=${encodeURIComponent("Studio enquiry")}&body=${encodeURIComponent(summary.slice(0, 900))}`,
-  },
-  {
-    channel: "phone" as const,
-    label: `Call ${BRAND.phoneDisplay}`,
-    href: BRAND.phoneHref,
-  },
-];
+function handoffSummary(slots: ChatSlots) {
+  return `Studio enquiry — ${slots.name ?? "a website visitor"}${slots.suburb ? `, ${slots.suburb}` : ""}${slots.type ? ` — ${slots.type}` : ""}${slots.budget ? `, budget around ${slots.budget}` : ""}${slots.timing ? `, timing: ${TIMINGS.find((t) => t.key === slots.timing)?.label}` : ""}.`;
+}
+
+function handoffLinks(summary: string): NonNullable<ChatReply["handoff"]> {
+  const links: NonNullable<ChatReply["handoff"]> = [];
+  const whatsapp = whatsappChatHref(summary);
+  if (whatsapp) {
+    links.push({
+      channel: "whatsapp",
+      label: "Continue on WhatsApp",
+      href: whatsapp,
+    });
+  }
+  links.push(
+    {
+      channel: "email",
+      label: "Email the studio",
+      href: `mailto:${BRAND.email}?subject=${encodeURIComponent("Studio enquiry")}&body=${encodeURIComponent(summary.slice(0, 900))}`,
+    },
+    {
+      channel: "phone",
+      label: `Call ${BRAND.phoneDisplay}`,
+      href: BRAND.phoneHref,
+    },
+  );
+  return links;
+}
+
+/**
+ * The actual WhatsApp link, shared inline in the conversation. The number comes from
+ * the server environment, so it is never baked into the public site or the repository.
+ */
+function whatsappInvite(slots: ChatSlots): string {
+  const href = whatsappChatHref(handoffSummary(slots));
+  if (!href) return "";
+  return `\n\nHere's the direct WhatsApp link — it opens a chat with ${personFor(slots.type)}, who handles the complicated conversations, and carries what you've told me so you don't have to repeat it:\n[Open the WhatsApp chat](${href})`;
+}
 
 export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
   const message = rawMessage.trim();
@@ -408,7 +430,7 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
 
     case "human":
       return reply(
-        `Of course — I'm an AI assistant, so for anything needing judgement you want a person. Three routes that all reach one:\n\n• Call **${BRAND.phoneDisplay}** — answered ${BRAND.hours.split(" · ")[0]}\n• WhatsApp **${BRAND.mobileDisplay}** — Jess picks it up between site visits\n• Book a site visit and you'll be talking to a build director on your own doorstep\n\nThe buttons below carry everything you've told me, so you won't have to repeat it.`,
+        `Of course — I'm an AI assistant, so for anything needing judgement you want a person. Three routes that all reach one:\n\n• Call **${BRAND.phoneDisplay}** — answered ${BRAND.hours.split(" · ")[0]}\n• WhatsApp ${personFor(slots.type)} — the direct chat link is below, with everything you've told me attached\n• Book a site visit and you'll be talking to a build director on your own doorstep\n\nThe buttons below carry everything you've told me, so you won't have to repeat it.${whatsappInvite(slots)}`,
         { handoff: handoffSlots(slots) },
       );
 
@@ -420,7 +442,7 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
 
     case "whatsapp":
       return reply(
-        `Easier — here's the WhatsApp link with everything you've told me already filled in. Send it whenever you like; I usually reply within a few minutes during the day.`,
+        `Easier — here's the WhatsApp link with everything you've told me already filled in. Send it whenever you like; ${personFor(slots.type)} usually replies within a few minutes during the day.${whatsappInvite(slots)}`,
         { handoff: handoffSlots(slots) },
       );
 
@@ -475,7 +497,7 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
     default: {
       if (qualified || (est && filled >= 3)) {
         return reply(
-          `${slots.name ? `${slots.name}, ` : ""}I've got the shape of it — ${typeLabel.toLowerCase()}${slots.suburb ? ` in ${slots.suburb}` : ""}, indicatively **${money(est!.low)}–${money(est!.high)}**.\n\nI'm not certain I've understood the last part properly though, so I'd rather not guess. Tell me again in your own words, or if it's easier, I'll have ${personFor(slots.type)} ring you — they're better at this than I am.`,
+          `${slots.name ? `${slots.name}, ` : ""}I've got the shape of it — ${typeLabel.toLowerCase()}${slots.suburb ? ` in ${slots.suburb}` : ""}, indicatively **${money(est!.low)}–${money(est!.high)}**.\n\nI'm not certain I've understood the last part properly though, so I'd rather not guess. Tell me again in your own words, or skip me and talk it through with ${personFor(slots.type)} — they're better at this than I am.${whatsappInvite(slots)}`,
           {
             estimate: {
               low: est!.low,
@@ -489,14 +511,16 @@ export function receptionist(ctx: ChatCtx, rawMessage: string): ChatReply {
         );
       }
       return reply(
-        `I want to answer that properly rather than pretend.\n\nI can tell you what things realistically cost, whether we work in your suburb, how the build would run, what happens at handover, or when we could start. If it's something more specific about your house, describe it however you like — or I'll have ${personFor(slots.type)} ring you and answer it directly.`,
-        { chips: ["What things actually cost", "Do you work in my suburb?", "How does the build run?", "Have someone ring me"] },
+        `I want to answer that properly rather than pretend.\n\nI can tell you what things realistically cost, whether we work in your suburb, how the build would run, what happens at handover, or when we could start. If it's something more specific about your house, describe it however you like — or skip the bot and talk it through with ${personFor(slots.type)}, who handles the complicated conversations.${whatsappInvite(slots)}`,
+        {
+          chips: ["What things actually cost", "Do you work in my suburb?", "How does the build run?", "Talk to a person"],
+          handoff: handoffSlots(slots),
+        },
       );
     }
   }
 }
 
 function handoffSlots(slots: ChatSlots) {
-  const summary = `Studio enquiry — ${slots.name ?? "a website visitor"}${slots.suburb ? `, ${slots.suburb}` : ""}${slots.type ? ` — ${slots.type}` : ""}${slots.budget ? `, budget around ${slots.budget}` : ""}${slots.timing ? `, timing: ${TIMINGS.find((t) => t.key === slots.timing)?.label}` : ""}.`;
-  return handoffLinks(summary);
+  return handoffLinks(handoffSummary(slots));
 }

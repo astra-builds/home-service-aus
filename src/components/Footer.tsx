@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BRAND, NAV_LINKS, SERVICE_AREAS } from "@/lib/site";
+import { whatsappLink } from "@/lib/whatsapp";
 
 const colLinks = [
   {
@@ -46,7 +47,9 @@ export function Footer() {
             </a>
             <div className="mt-7 flex flex-wrap gap-3">
               <a
-                href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent("Hi Tallow & Stone — I'd like to talk about a project.")}`}
+                href={whatsappLink(
+                  "Hi Tallow & Stone — I'd like to talk about a project.",
+                )}
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full bg-[#1faa53] px-5 py-3 u-eyebrow text-white transition-colors hover:bg-[#17903f]"

@@ -23,16 +23,31 @@ function Rich({ text }: { text: string }) {
         if (!line.trim()) return <div key={i} className="h-1" />;
         const isBullet = line.trim().startsWith("•") || line.trim().startsWith("-");
         const content = line.replace(/^\s*[•-]\s*/, "");
-        const parts = content.split(/(\*\*[^*]+\*\*)/g);
-        const rendered = parts.map((p, j) =>
-          p.startsWith("**") && p.endsWith("**") ? (
-            <strong key={j} className="font-semibold text-current">
-              {p.slice(2, -2)}
-            </strong>
-          ) : (
-            <span key={j}>{p}</span>
-          ),
-        );
+        const parts = content.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g);
+        const rendered = parts.map((p, j) => {
+          if (p.startsWith("**") && p.endsWith("**")) {
+            return (
+              <strong key={j} className="font-semibold text-current">
+                {p.slice(2, -2)}
+              </strong>
+            );
+          }
+          const link = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+          if (link) {
+            return (
+              <a
+                key={j}
+                href={link[2]}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-clay underline decoration-clay/40 underline-offset-2 transition-colors hover:decoration-clay"
+              >
+                {link[1]}
+              </a>
+            );
+          }
+          return <span key={j}>{p}</span>;
+        });
         if (isBullet) {
           return (
             <div key={i} className="flex gap-2.5 pl-0.5">

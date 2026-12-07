@@ -16,8 +16,8 @@ export const BRAND = {
   licence: "VIC CDB-L 61284 · Registered Building Practitioner",
   phoneDisplay: "(03) 9576 2040",
   phoneHref: "tel:+61395762040",
-  mobileDisplay: "0402 118 347",
-  whatsapp: "61402118347",
+  // WhatsApp lives in WHATSAPP_NUMBER (see src/lib/whatsapp.ts) so the number is not
+  // published in the source or in page copy.
   email: "studio@tallowandstone.com.au",
   emailAccounts: "accounts@tallowandstone.com.au",
   address: "212 Martin Street, Gardenvale VIC 3185",

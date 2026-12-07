@@ -7,6 +7,7 @@ import { ProcessScroll } from "@/components/ProcessScroll";
 import { MiniRange } from "@/components/MiniRange";
 import { StudioTimeline } from "@/components/StudioTimeline";
 import { ServicesAccordion, Faq } from "@/components/Accordions";
+import { whatsappLink } from "@/lib/whatsapp";
 import {
   BRAND,
   PROCESS,
@@ -524,9 +525,9 @@ export default async function Home() {
                     </span>
                   </Link>
                   <a
-                    href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(
+                    href={whatsappLink(
                       "Hi Tallow & Stone — I'd like to talk about a project.",
-                    )}`}
+                    )}
                     target="_blank"
                     rel="noreferrer"
                     className="rounded-full bg-[#1faa53] px-7 py-4 u-eyebrow text-white transition-colors hover:bg-[#17903f]"
